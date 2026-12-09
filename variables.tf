@@ -40,6 +40,7 @@ variable "root_volume_size" {
 variable "allowed_ingress_cidr" {
   description = "Who may reach ports 80/443. Your home IP (/32) while building; widened at go-live"
   type        = string
+  sensitive   = true
 
   validation {
     condition     = can(cidrhost(var.allowed_ingress_cidr, 0))
