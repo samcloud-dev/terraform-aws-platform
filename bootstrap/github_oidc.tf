@@ -23,7 +23,7 @@ data "aws_iam_policy_document" "github_trust" {
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:samcloud-dev/terraform-aws-platform:pull_request"]
+      values   = ["repo:samcloud-dev@270036308/terraform-aws-platform@1391653264:pull_request"]
     }
   }
 }
