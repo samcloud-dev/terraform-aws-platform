@@ -62,4 +62,4 @@ jobs:
         run: terraform init -input=false
 
       - name: Plan
-        run: terraform plan -input=false -no -color
+        run: terraform plan -input=false -no-color
