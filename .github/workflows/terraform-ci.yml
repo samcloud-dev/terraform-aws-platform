@@ -34,3 +34,32 @@ jobs:
 
       - name: Lint
         run: tflint --recursive
+  plan:
+    name: terraform plan
+    needs: checks
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      TF_VAR_allowed_ingress_cidr: ${{ secrets.TF_VAR_allowed_ingress_cidr }}
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+
+      - name: Log in to AWS with OIDC
+        uses: aws-actions/configure-aws-credentials@61815dcd50bd041e203e49132bacad1fd04d2708  # v5.1.1
+        with:
+          role-to-assume: ${{ secrets.AWS_PLAN_ROLE_ARN }}
+          aws-region: ca-central-1
+
+      - name: Install Terraform
+        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd  # v3.1.2
+        with:
+          terraform_version: 1.16.1
+
+      - name: Init (with the s3 backend)
+        run: terraform init -input=false
+
+      - name: Plan
+        run: terraform plan -input=false -no -color
