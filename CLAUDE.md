@@ -19,7 +19,7 @@ Owner: Samson (DevOps intern, learning). Claude acts as a senior DevOps mentor.
 |---|---|---|
 | AWS foundation | Terraform (this repo) | VPC module, public subnet, one EC2 host, Elastic IP, security group, IAM instance role, encrypted gp3 disk, Ansible transfer bucket, outputs for Ansible |
 | Host config | Ansible, connecting through SSM (aws_ssm plugin) | OS setup, k3s install, kubeconfig |
-| Cluster + app | FreshTrack repo (Argo CD + Helm) | Traefik ingress, TLS, basic auth, OpenBao + ESO + Reloader, Postgres StatefulSet, expiry CronJob |
+| Cluster + app | FreshTrack repo (Argo CD + Helm) | Traefik ingress, TLS, basic auth, ESO + Reloader (secrets from Parameter Store), Postgres StatefulSet, expiry CronJob |
 
 - Inbound: only 80 and 443, from `allowed_ingress_cidr` (set in the
   git-ignored terraform.tfvars). Limited to Samson's IP until the go-live

@@ -116,7 +116,7 @@ One project, two parts. **Part A** is the application; **Part B** is the platfor
 | CronJob | A pod that runs on a schedule and exits: the morning email | Helm chart | What does `schedule: "0 7 * * *"` mean? | [CronJob](https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/) |
 | Helm | One package (chart) with values per environment instead of many loose YAML files | `freshtrack/helm` | What goes in `values.yaml` vs a template? | [Helm](https://helm.sh/docs/) |
 | Argo CD (GitOps) | Git is the source of truth; Argo CD keeps the cluster matching it | Argo CD app | What does "out of sync" mean? | [Argo CD](https://argo-cd.readthedocs.io/) |
-| Secrets | AWS Parameter Store holds the secrets (SecureString, encrypted with my own KMS key); External Secrets Operator copies them into Kubernetes using IRSA; Reloader restarts pods when they change. Secrets survive every `terraform destroy` | Terraform: KMS key + ESO role · values: `aws ssm put-parameter` · cluster: ESO | Why must a secret value never be written in a `.tf` file? | [ESO: Parameter Store](https://external-secrets.io/latest/provider/aws-parameter-store/) |
+| Secrets | OpenBao stores secrets; External Secrets Operator copies them into Kubernetes; Reloader restarts pods when they change | cluster | Why must no password ever be in Git? | [ESO](https://external-secrets.io/) |
 | Ingress, TLS, basic auth | Traefik routes traffic in; cert-manager gets HTTPS certificates; basic auth keeps strangers out | cluster | Why does HTTPS need a domain name? | [cert-manager](https://cert-manager.io/docs/) |
 | NetworkPolicies | A firewall between pods: default deny, then allow only the needed paths | cluster | Which pods may reach Postgres? | [NetworkPolicy](https://kubernetes.io/docs/concepts/services-networking/network-policies/) |
 | IRSA (planned) | The expiry-checker gets its own short-lived AWS credentials to send email with SES, through an OIDC token | both repos | How is IRSA like the CI login in Part B? | [IAM OIDC](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_oidc.html) |
@@ -157,32 +157,13 @@ One project, two parts. **Part A** is the application; **Part B** is the platfor
 3. **State lock:** an interrupted run left a lock. I checked for running processes and the lock file before forcing anything; it had already been released.
 4. **Valid isn't correct:** `versions.tf` was committed empty and `validate` passed. PR review caught it.
 
-## Decisions
-
-| Decision | Choice | Why |
-|---|---|---|
-| Server access | Systems Manager (`aws_ssm`), no SSH | No port 22, no keys, every session audited |
-| Instance size | `t3.small` while learning, `m7i-flex.large` (8 GB) for k3s | Pay for the big server only when k3s needs it |
-| Public address | Elastic IP inside the stack, domain as the stable name | Released on destroy, so no idle charge |
-| CI login | GitHub OIDC → plan-only role | No AWS keys stored in GitHub; CI cannot apply |
-| Secrets | **Parameter Store + KMS** (not OpenBao) | Secrets live outside the cluster and survive every `terraform destroy` |
-| Budget | AWS Budget in `bootstrap/`, **$5/month** (a variable), `include_credit = false` | Watches real usage, not usage hidden by credits; raised before the trial week |
-| Queues (SQS) | Not used here; saved for ClinicQ | One email a day does not need a queue |
-| Still open | Domain name, AMI (Amazon Linux 2023 or Ubuntu LTS) | |
-
 ## Roadmap
 
-| # | Stage | What gets built | Repo |
-|---|---|---|---|
-| ✅ | Days 1–10 | Network, host, hardening, remote state, modules, Ansible, k3s, kubectl tunnel, CI with OIDC | platform |
-| 1 | Day 11: Budget | `bootstrap/budget.tf`: $5 limit, alerts at 50% and 80% actual, 100% forecast | platform |
-| 2 | Helm chart | FreshTrack chart (web, api, expiry-checker, Postgres), tested on Minikube | freshtrack |
-| 3 | Argo CD | Installed on k3s with Ansible; FreshTrack deployed privately (my IP only) | both |
-| 4 | Identity foundation | IRSA on k3s: S3-hosted OIDC discovery docs, IAM OIDC provider, issuer flags via Ansible | platform |
-| 5 | Secrets | KMS key + ESO role (read `/freshtrack/*`); values added once with `aws ssm put-parameter`; ESO + Reloader | both |
-| 6 | Email | SES + a send-only role for the expiry-checker (IRSA) | both |
-| 7 | Data + front door | Postgres with `pg_dump`, domain + DNS, cert-manager HTTPS, basic auth | both |
-| 8 | Lock down | NetworkPolicies, default deny | freshtrack |
-| 9 | Go-live → trial week | Raise the budget, widen `allowed_ingress_cidr`, one week of household use | both |
-| 10 | Wrap-up | `pg_dump` → `terraform destroy` → write-up | both |
-| Later | Guards + extras | Auto-stop Lambda (EventBridge Scheduler), log retention, alerts, Patch Manager, Infracost | platform |
+- [x] Days 1–10: network, host, hardening, remote state, modules, Ansible, k3s, kubectl tunnel, CI with OIDC
+- [ ] FreshTrack Helm chart, tested on Minikube
+- [ ] AWS Budget alert before the trial week
+- [ ] Argo CD on k3s; FreshTrack deployed privately
+- [ ] Secrets (OpenBao + ESO), Postgres with `pg_dump` backups
+- [ ] Domain, cert-manager, basic auth → go-live → household trial week
+- [ ] NetworkPolicies, IRSA identity day, Infracost, auto-stop and Patch Manager
+- [ ] `pg_dump` → `terraform destroy` → write-up
